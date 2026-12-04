@@ -1,0 +1,41 @@
+[package]
+name = "openexam"
+version = "0.1.0"
+edition = "2024"
+description = "OpenExam — a local-first exam library for the desktop, written in Rust + GPUI"
+default-run = "openexam"
+
+[dependencies]
+anyhow = "1.0.105"
+chrono = "0.4.45"
+dirs = "5.0.1"
+log = "0.4.35"
+rusqlite = { version = "0.32.1", features = ["bundled"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+unicode-segmentation = "1.13.3"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# 只为把 libc 锁到 0.2.174：xattr 0.2.3 依赖 libc::ENOATTR，libc 0.2.191 已移除该常量。
+libc = "=0.2.174"
+gpui = { version = "0.2.2", default-features = false, features = ["x11", "font-kit"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+gpui = "0.2.2"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+gpui = { version = "0.2.2", default-features = false, features = ["font-kit"] }
+
+[[bin]]
+name = "openexam"
+path = "src/main.rs"
+
+[[bin]]
+name = "seed_demo"
+path = "src/bin/seed_demo.rs"
+
+[profile.dev]
+opt-level = 0
+
+[profile.dev.package."*"]
+opt-level = 2
