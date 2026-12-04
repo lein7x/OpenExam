@@ -21,7 +21,8 @@ libc = "=0.2.174"
 gpui = { version = "0.2.2", default-features = false, features = ["x11", "font-kit"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-gpui = "0.2.2"
+# 不要在 macOS 上拉默认特性里的 x11 / wayland（它们会找 xkbcommon 的 pkg-config）。
+gpui = { version = "0.2.2", default-features = false, features = ["font-kit"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 gpui = { version = "0.2.2", default-features = false, features = ["font-kit"] }

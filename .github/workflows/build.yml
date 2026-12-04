@@ -1,0 +1,50 @@
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  macos-arm64:
+    name: macOS arm64
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --bin openexam
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp target/release/openexam dist/OpenExam
+          strip dist/OpenExam || true
+          cd dist && zip -q OpenExam-macOS-arm64.zip OpenExam
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenExam-macOS-arm64
+          path: dist/OpenExam-macOS-arm64.zip
+          if-no-files-found: error
+
+  windows-x64:
+    name: Windows x64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --bin openexam
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target/release/openexam.exe dist/OpenExam.exe
+          Compress-Archive -Path dist/OpenExam.exe -DestinationPath dist/OpenExam-Windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenExam-Windows-x64
+          path: dist/OpenExam-Windows-x64.zip
+          if-no-files-found: error
