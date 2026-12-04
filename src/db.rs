@@ -1,8 +1,9 @@
 //! SQLite access layer.
 //!
-//! The on-disk format is *identical* to the web app (`leinexam.db`, sharded
-//! `p_<subject>` / `q_<subject>` tables, columns created on demand), so a native
-//! build can open an existing library without a migration step. Reads tolerate
+//! A library is a standalone SQLite file this app creates on first launch. The
+//! on-disk format is *identical* to the LeinExam web app (sharded
+//! `p_<subject>` / `q_<subject>` tables, columns created on demand), so you can
+//! also open an existing `leinexam.db` without a migration step. Reads tolerate
 //! missing columns; writes create the table/column set they need.
 
 use std::collections::{HashMap, HashSet};
@@ -52,6 +53,18 @@ impl Database {
             conn,
             col_cache: Default::default(),
         })
+    }
+
+    /// 新建一份空题库。只建基础表，学科表（`p_*` / `q_*`）在第一次写入时按需创建，
+    /// 与网页版的建表方式保持一致。
+    pub fn create(path: impl AsRef<Path>) -> Result<Self> {
+        let db = Self::open(path)?;
+        db.conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS \"handouts\" (\
+             \"id\" TEXT PRIMARY KEY, \"title\" TEXT, \"content\" TEXT, \"cover_count\" INTEGER,\
+             \"subject\" TEXT, \"owner_id\" TEXT, \"owner_name\" TEXT, \"updated_at\" TEXT);",
+        )?;
+        Ok(db)
     }
 
     pub fn tables(&self) -> Result<Vec<String>> {

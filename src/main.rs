@@ -20,7 +20,7 @@ fn main() {
                 i += 2;
             }
             "--help" | "-h" => {
-                println!("openexam [--db <path-to-leinexam.db>]");
+                println!("openexam [--db <path-to-openexam.db>]");
                 return;
             }
             _ => i += 1,

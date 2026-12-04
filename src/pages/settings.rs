@@ -53,7 +53,7 @@ impl OpenExamApp {
                                 files: true,
                                 directories: false,
                                 multiple: false,
-                                prompt: Some("选择 leinexam.db".into()),
+                                prompt: Some("选择题库 .db".into()),
                             });
                             let this = open_this.clone();
                             window
@@ -83,7 +83,7 @@ impl OpenExamApp {
                 div()
                     .text_size(px(10.))
                     .text_color(theme::text_tertiary())
-                    .child("与网页版共用同一份 leinexam.db：网页版写入的试卷、题目和讲义，这里刷新即可看到。"),
+                    .child("OpenExam 自己建库、自己存数据；想接网页版的旧库，点「打开题库…」选那份 .db 即可，格式完全兼容。"),
             );
 
         let mut rows = div().flex().flex_col();
@@ -208,8 +208,8 @@ impl OpenExamApp {
 
         let seed_path = crate::app::config_dir()
             .join("示例题库")
-            .join("leinexam.db");
-        let seed_btn = ui::btn("创建示例题库", ui::BtnKind::Secondary, Some(Icon::Sparkle))
+            .join("openexam.db");
+        let seed_btn = ui::btn("生成示例题库", ui::BtnKind::Secondary, Some(Icon::Sparkle))
             .on_mouse_down(gpui::MouseButton::Left, move |_, window, cx| {
                 let this = seed_this.clone();
                 let path = seed_path.clone();

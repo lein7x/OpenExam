@@ -40,7 +40,7 @@ struct Config {
 pub fn config_dir() -> PathBuf {
     dirs::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("LeinExam")
+        .join("OpenExam")
 }
 
 fn config_path() -> PathBuf {
@@ -70,12 +70,13 @@ fn write_config(path: &PathBuf) {
     }
 }
 
+/// 默认库：`<Documents>/OpenExam/openexam.db`，首次启动自动创建。
 pub fn default_db_path() -> PathBuf {
     dirs::document_dir()
         .or_else(dirs::home_dir)
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("LeinExam")
-        .join("leinexam.db")
+        .join("OpenExam")
+        .join("openexam.db")
 }
 
 pub struct OpenExamApp {
@@ -110,6 +111,10 @@ impl OpenExamApp {
             .map(PathBuf::from)
             .unwrap_or_else(default_db_path);
         let path = initial.unwrap_or(configured);
+        // 本地优先：默认库不存在就当场建一份空库，而不是停在“文件没找到”。
+        if !path.exists() {
+            let _ = Database::create(&path);
+        }
         let basket = std::fs::read_to_string(basket_path())
             .ok()
             .and_then(|s| serde_json::from_str::<Vec<BasketItem>>(&s).ok())
@@ -183,7 +188,14 @@ impl OpenExamApp {
         self.composed = composed;
 
         if self.subjects.is_empty() {
-            self.db_error = Some("这个文件里没有 OpenExam 试卷表，可能不是题库。".into());
+            // 新建的空库没有学科表，这是正常状态；只有连基础表都没有时才当成选错文件。
+            let tables = db.tables().unwrap_or_default();
+            let looks_like_library = tables.iter().any(|t| {
+                t == "handouts" || t == "papers" || t.starts_with("p_") || t.starts_with("q_")
+            });
+            if !looks_like_library {
+                self.db_error = Some("这个文件看起来不是 OpenExam 题库。".into());
+            }
         } else if self.subject_key.is_empty()
             || !self.subjects.iter().any(|s| s.key == self.subject_key)
         {
@@ -605,7 +617,7 @@ impl OpenExamApp {
                                 self.db_path
                                     .file_name()
                                     .map(|s| s.to_string_lossy().to_string())
-                                    .unwrap_or_else(|| "leinexam.db".into()),
+                                    .unwrap_or_else(|| "openexam.db".into()),
                             ),
                     )
                     .child(
@@ -821,7 +833,7 @@ impl OpenExamApp {
                                         div()
                                             .text_size(px(10.5))
                                             .text_color(theme::text_tertiary())
-                                            .child("Rust + GPUI · 与网页版共用同一份 SQLite 题库"),
+                                            .child("Rust + GPUI · 本地 SQLite，开箱即建库"),
                                     ),
                             ),
                     )
@@ -831,7 +843,7 @@ impl OpenExamApp {
                             .text_size(px(12.))
                             .line_height(px(20.))
                             .text_color(theme::text_secondary())
-                            .child("题库文件没有找到。可以直接打开网页版用过的 leinexam.db，也可以先建一份示例题库熟悉界面。"),
+                            .child("题库没打开。可以新建一份示例题库熟悉界面，也可以打开已有的 .db（含网页版 LeinExam 的库）。"),
                     )
                     .child(
                         div()
@@ -867,7 +879,7 @@ impl OpenExamApp {
                                             files: true,
                                             directories: false,
                                             multiple: false,
-                                            prompt: Some("选择 leinexam.db".into()),
+                                            prompt: Some("选择题库 .db".into()),
                                         });
                                         let this = this.clone();
                                         window
@@ -887,12 +899,17 @@ impl OpenExamApp {
                             .child(ui::btn("创建示例题库", ui::BtnKind::Primary, Some(Icon::Sparkle)).on_mouse_down(gpui::MouseButton::Left, 
                                 move |_, window, cx| {
                                     let this = this2.clone();
-                                    let path = config_dir().join("示例题库").join("leinexam.db");
+                                    let path = config_dir().join("示例题库").join("openexam.db");
                                     window
                                         .spawn(cx, async move |cx: &mut gpui::AsyncWindowContext| {
                                             let result = crate::seed::seed(&path);
                                             this.update(cx, |app, cx| match result {
                                                 Ok(_) => app.load_db(path, cx),
+                                                Err(e) if path.exists() => {
+                                                    // 示例库已经生成过，直接打开，不重复报错
+                                                    let _ = e;
+                                                    app.load_db(path, cx);
+                                                }
                                                 Err(e) => {
                                                     app.toast = Some((e.to_string(), true));
                                                     cx.notify();

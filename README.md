@@ -1,12 +1,16 @@
 # OpenExam
 
-本地优先的试卷 / 题库 / 讲义桌面应用，**纯 Rust + GPUI**，不套 WebView、不依赖服务端，全部数据放在一个 SQLite 文件里。
+本地优先的试卷 / 题库 / 讲义桌面应用，**纯 Rust + GPUI**，不套 WebView、不依赖服务端。
 
-它是 [LeinExam](https://github.com/lein7x/LeinExam)（Next.js + sql.js 网页版）的桌面重写：界面沿用同一套 macOS 27 Liquid Glass 语言，数据沿用同一份 `leinexam.db`——网页版记的题，桌面版刷新就能看见，反过来也一样。
+下载就能用：第一次启动会在本地自动建一份自己的 SQLite 库，不连服务器、不需要账号，也不依赖任何外部文件。
+
+它是 [LeinExam](https://github.com/lein7x/LeinExam)（Next.js + sql.js 网页版）的桌面重写：界面沿用同一套 macOS 27 Liquid Glass 语言，库格式与网页版完全一致——想接旧数据时，打开那份 `.db` 就行，不用迁移。
 
 ## 为什么重写
 
 网页版把整个库读进 `sql.js` 的内存，写回时整文件落盘，库到 150MB 就要担心浏览器内存。桌面版换成 `rusqlite`，按页读、按行写，还能拿到原生文件系统、原生窗口和更长的常驻时间。
+
+桌面版不共享网页版的文件：它自己建库、自己存，两者互不影响；需要互通时手动打开对方那份 `.db`。
 
 ## 现在能做什么
 
@@ -26,16 +30,16 @@
 - 表结构沿用：按学科分表 `p_<key>` / `q_<key>` / `cp_<key>` / `cq_<key>`，23 个学科 key 与原版一致；历史单表 `papers` / `questions` / `composed_papers` / `composed_questions` 也能读。
 - 网页版的列是动态加的，所以读表前先 `PRAGMA table_info`，SELECT 用 `COALESCE(列, 兜底)` 生成，不假设列存在。
 - 行数据统一落成 `serde_json::Map`，字段用 `row_str` / `row_i64` / `row_f64` / `row_list` 容错读取。
-- `journal_mode=DELETE`，不用 WAL——`sql.js` 是整文件读写的，看不见 `-wal`。
+- `journal_mode=DELETE`，不用 WAL——这样网页版（`sql.js` 整文件读写）也能直接打开桌面版写过的库。
 - 版本 0.1 只写组卷：试卷与题目只读，录题、改题留给后续阶段。
 - 题目主键仍是 `(paper_id, number)`，试卷 `id` 仍是标题哈希，不引入 uuid。
 
 ## 构建
 
 ```bash
-cargo run --bin seed_demo   # 先造一份示例库（可选，写到配置目录，不会碰真实库）
-cargo run                   # 启动
-cargo run -- --db ~/Documents/LeinExam/leinexam.db
+cargo run                   # 启动，首次运行自动建库
+cargo run --bin seed_demo   # 可选：生成一份带示例数据的库
+cargo run -- --db /path/to/library.db
 ```
 
 ### macOS
@@ -67,12 +71,14 @@ RUSTFLAGS="-L /tmp/gpui-libs" cargo build
 
 ## 数据位置
 
-- 默认库：`~/Documents/LeinExam/leinexam.db`（与网页版同一个位置）
-- 配置：`<config_dir>/LeinExam/config.json`（记住上次打开的库）、`basket.json`（试题篮）
+- 默认库：`~/Documents/OpenExam/openexam.db`，首次启动自动创建（只有基础表，学科表按需建）
+- 配置：`<config_dir>/OpenExam/config.json`（记住上次打开的库）、`basket.json`（试题篮）
 - 讲义导出：`<库所在目录>/exports/<标题>.md`
-- 示例库：`<config_dir>/LeinExam/示例题库/leinexam.db`
+- 示例库：`<config_dir>/OpenExam/示例题库/openexam.db`
 
-仓库里不含任何 `.db`：`seed_demo` 只往配置目录写示例数据，目标文件已存在时直接报错，不会覆盖你的库。`.gitignore` 也挡掉了 `*.db` 及其 `-wal` / `-shm` 边车文件。
+每个库都是独立的普通 SQLite 文件，拷走就能带走全部数据；想改用别的库，设置页「打开题库…」或启动时 `--db` 指定即可。
+
+仓库里不含任何 `.db`。`.gitignore` 挡掉了 `*.db` 及其 `-wal` / `-shm` 边车文件；`seed_demo` 只往配置目录写示例数据，目标已存在就报错，不会覆盖任何现有库。
 
 ## 测试
 
