@@ -33,7 +33,7 @@
 ## 构建
 
 ```bash
-cargo run --bin seed_demo   # 先造一份示例库（可选）
+cargo run --bin seed_demo   # 先造一份示例库（可选，写到配置目录，不会碰真实库）
 cargo run                   # 启动
 cargo run -- --db ~/Documents/LeinExam/leinexam.db
 ```
@@ -71,6 +71,8 @@ RUSTFLAGS="-L /tmp/gpui-libs" cargo build
 - 配置：`<config_dir>/LeinExam/config.json`（记住上次打开的库）、`basket.json`（试题篮）
 - 讲义导出：`<库所在目录>/exports/<标题>.md`
 - 示例库：`<config_dir>/LeinExam/示例题库/leinexam.db`
+
+仓库里不含任何 `.db`：`seed_demo` 只往配置目录写示例数据，目标文件已存在时直接报错，不会覆盖你的库。`.gitignore` 也挡掉了 `*.db` 及其 `-wal` / `-shm` 边车文件。
 
 ## 测试
 

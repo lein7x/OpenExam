@@ -1,3 +1,19 @@
-target/
+# build output
+/target
+/dist
+
+# local databases and their sidecars — never commit a real library
 *.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.db.backup
+backups/
+
+# exported handouts / papers
+/exports
+
+# OS noise
 .DS_Store
+Thumbs.db
